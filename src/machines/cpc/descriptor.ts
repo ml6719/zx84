@@ -67,7 +67,7 @@ function cpcUi(model: MachineModel): MachineUiCapabilities {
     saveMenu: cpcHasTape(model)
       ? ['tape-tap', 'screenshot-png', 'screen-scr', 'ram-bin']
       : ['screenshot-png', 'screen-scr', 'ram-bin'],
-    zipPolicy: 'none',
+    zipPolicy: 'media',
     persistMedia: false,
     bootDisk: false,
     // The Plus range has no on-board ROM: when its cartridge slot is empty the
