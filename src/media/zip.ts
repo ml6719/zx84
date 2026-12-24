@@ -136,8 +136,22 @@ async function inflate(compressed: Uint8Array, declaredSize: number): Promise<Ui
   if (declaredSize > MAX_INFLATED_SIZE) {
     throw new Error(`Inflated entry exceeds ${MAX_INFLATED_SIZE} bytes (declared ${declaredSize})`);
   }
+  return decompress(compressed, 'deflate-raw');
+}
 
-  const ds = new DecompressionStream('deflate-raw');
+/** Decompress a single-stream gzip file (`.gz`) via the browser's built-in
+ *  'gzip' format — unlike ZIP there's no archive directory to parse, just
+ *  the whole file. Same dependency-free `DecompressionStream` approach as
+ *  `unzip()`'s `inflate()` above, already proven out on Atari ST/C64's
+ *  standalone shells (see their web/index.html) before being lifted here
+ *  so CPC/Spectrum/ZX80/81 get it too, through the one real dispatch point
+ *  (`loadFile()` in shell/media.ts) instead of being copy-pasted per shell. */
+export async function gunzip(compressed: Uint8Array): Promise<Uint8Array> {
+  return decompress(compressed, 'gzip');
+}
+
+async function decompress(compressed: Uint8Array, format: 'deflate-raw' | 'gzip'): Promise<Uint8Array> {
+  const ds = new DecompressionStream(format);
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
 
@@ -153,7 +167,7 @@ async function inflate(compressed: Uint8Array, declaredSize: number): Promise<Ui
     if (totalLen > MAX_INFLATED_SIZE) {
       // Abandon the stream (cancelling fires an extra internal AbortError
       // rejection in Node's webstreams) and refuse the entry.
-      throw new Error(`Inflated entry exceeds ${MAX_INFLATED_SIZE} bytes (possible zip bomb)`);
+      throw new Error(`Decompressed data exceeds ${MAX_INFLATED_SIZE} bytes (possible zip/gzip bomb)`);
     }
     chunks.push(value);
   }

@@ -20,7 +20,7 @@ import { parseMgt, serializeMgt, blankMgtDisk, mgtExtFromName } from '@/media/fl
 import { parseTrd, serializeTrd, blankTrdDisk } from '@/media/floppy/trd-image.ts';
 import { parseScl, serializeScl, isScl, SCL_DISK_FORMAT } from '@/media/floppy/scl-image.ts';
 import { parseMdrBlocks } from '@/media/microdrive.ts';
-import { unzip } from '@/media/zip.ts';
+import { unzip, gunzip } from '@/media/zip.ts';
 import { showFilePicker } from '@/ui/zip-picker.ts';
 import * as settings from '@/store/settings.ts';
 import {
@@ -132,9 +132,9 @@ export async function applyTape(data: Uint8Array, filename: string): Promise<voi
  * when the machine's zip policy allows archives.
  */
 export function loadableExtensions(): string[] {
-  if (!machine) return ['.sna', '.z80', '.szx', '.sp', '.tap', '.tzx', '.csw', '.zip'];
+  if (!machine) return ['.sna', '.z80', '.szx', '.sp', '.tap', '.tzx', '.csw', '.zip', '.gz'];
   const exts = machine.services.media.accepts().map(t => t.ext);
-  if (machine.descriptor.ui.zipPolicy !== 'none') exts.push('.zip');
+  if (machine.descriptor.ui.zipPolicy !== 'none') exts.push('.zip', '.gz');
   return exts;
 }
 
@@ -143,6 +143,21 @@ export async function loadFile(data: Uint8Array, filename: string, unit?: number
   // ZIP archives are a machine-agnostic shell concern: unwrap, pick, re-dispatch.
   if (/\.zip$/i.test(filename)) {
     await handleZip(data, unit);
+    return;
+  }
+  // .gz is a single compressed stream, not an archive (no directory to
+  // parse, no picker needed) - decompress the whole file, drop the .gz
+  // suffix, and re-dispatch through loadFile() same as ZIP's extracted
+  // entry does. Gated by the same zipPolicy as .zip (a machine that
+  // refuses archives outright shouldn't accept a compressed wrapper either).
+  if (/\.gz$/i.test(filename)) {
+    if (machine.descriptor.ui.zipPolicy === 'none') {
+      setStatus(`.gz archives are not supported here — load ${machine.services.media.accepts().map(t => t.ext).join(', ')} files directly`);
+      return;
+    }
+    let decompressed: Uint8Array;
+    try { decompressed = await gunzip(data); } catch (e) { setStatus(`.gz error: ${(e as Error).message}`); return; }
+    await loadFile(decompressed, filename.replace(/\.gz$/i, ''), unit);
     return;
   }
   // Everything else routes through the active machine's own MediaService.

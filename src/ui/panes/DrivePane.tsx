@@ -284,7 +284,7 @@ export function DrivePane() {
       .map(type => type.ext) ?? ['.dsk', '.hfe', '.scp'];
     const results = await openFile({
       id: 'zx84-disk',
-      extensions: [...new Set([...extensions, '.zip'])],
+      extensions: [...new Set([...extensions, '.zip', '.gz'])],
     });
     if (!results) return;
     await loadFile(results[0].data, results[0].name, unit);
@@ -293,7 +293,7 @@ export function DrivePane() {
   async function handleInsertPlusDDisk(unit: number) {
     const results = await openFile({
       id: 'zx84-plusd-disk',
-      extensions: ['.mgt', '.img', '.hfe', '.scp', '.zip'],
+      extensions: ['.mgt', '.img', '.hfe', '.scp', '.zip', '.gz'],
     });
     if (!results) return;
     await loadFile(results[0].data, results[0].name, unit);
@@ -302,7 +302,7 @@ export function DrivePane() {
   async function handleInsertBetaDiskDisk(unit: number) {
     const results = await openFile({
       id: 'zx84-betadisk-disk',
-      extensions: ['.trd', '.scl', '.hfe', '.scp', '.zip'],
+      extensions: ['.trd', '.scl', '.hfe', '.scp', '.zip', '.gz'],
     });
     if (!results) return;
     await loadFile(results[0].data, results[0].name, unit);
