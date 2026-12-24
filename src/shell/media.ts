@@ -16,6 +16,7 @@ import type { MachineKind, SaveMenuItem } from '@/machines/machine.ts';
 import type { DskImage } from '@/media/floppy/disk-image.ts';
 import { parseFloppyImage } from '@/media/floppy/hfe.ts';
 import { unzip } from '@/media/zip.ts';
+import { gunzip } from '@/utils/compress.ts';
 import { showFilePicker } from '@/ui/zip-picker.ts';
 import * as settings from '@/store/settings.ts';
 import {
@@ -114,9 +115,9 @@ export async function applyTape(data: Uint8Array, filename: string): Promise<voi
  * when the machine's zip policy allows archives.
  */
 export function loadableExtensions(): string[] {
-  if (!machine) return ['.sna', '.z80', '.szx', '.sp', '.rzx', '.tap', '.tzx', '.csw', '.zip'];
+  if (!machine) return ['.sna', '.z80', '.szx', '.sp', '.rzx', '.tap', '.tzx', '.csw', '.zip', '.gz'];
   const exts = machine.services.media.accepts().map(t => t.ext);
-  if (machine.descriptor.ui.zipPolicy !== 'none') exts.push('.zip');
+  if (machine.descriptor.ui.zipPolicy !== 'none') exts.push('.zip', '.gz');
   return exts;
 }
 
@@ -182,6 +183,13 @@ export async function loadFile(data: Uint8Array, filename: string, unit?: number
   // ZIP archives are a machine-agnostic shell concern: unwrap, pick, re-dispatch.
   if (/\.zip$/i.test(filename)) {
     await handleZip(data, filename, unit, options);
+    return;
+  }
+  // .gz is one compressed file, not an archive: unwrap it and dispatch again.
+  if (/\.gz$/i.test(filename) && machine.descriptor.ui.zipPolicy !== 'none') {
+    let inner: Uint8Array;
+    try { inner = await gunzip(data, 64 * 1024 * 1024); } catch (e) { setStatus(`.gz error: ${(e as Error).message}`); return; }
+    await loadFile(inner, filename.replace(/\.gz$/i, ''), unit, options);
     return;
   }
   // Everything else routes through the active machine's own MediaService.

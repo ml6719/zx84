@@ -55,7 +55,7 @@ function MicrodriveSlot(props: { unit: number }) {
   });
 
   async function insert() {
-    const results = await openFile({ id: 'zx84-microdrive', extensions: ['.mdr', '.mdv', '.zip'] });
+    const results = await openFile({ id: 'zx84-microdrive', extensions: ['.mdr', '.mdv', '.zip', '.gz'] });
     if (!results) return;
     await loadFile(results[0].data, results[0].name, props.unit);
   }
