@@ -155,8 +155,9 @@ async function decompress(compressed: Uint8Array, format: 'deflate-raw' | 'gzip'
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
 
-  writer.write(compressed as unknown as BufferSource);
-  writer.close();
+  // A corrupt stream also rejects these two; reader.read() below reports it.
+  writer.write(compressed as unknown as BufferSource).catch(() => {});
+  writer.close().catch(() => {});
 
   const chunks: Uint8Array[] = [];
   let totalLen = 0;

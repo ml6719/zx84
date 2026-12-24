@@ -49,7 +49,7 @@ function cpcUi(model: MachineModel): MachineUiCapabilities {
     tapeExtensions: cpcHasTape(model) ? ['.cdt', '.tzx', '.tap', '.zip'] : [],
     saveMenu: ['snapshot-sna-v2', 'snapshot-sna-v3', 'screenshot-png', 'screen-scr', 'ram-bin'],
     zipPolicy: 'media',
-    persistMedia: false,
+    persistMedia: true,
     bootDisk: false,
     // The Plus range has no on-board ROM: when its cartridge slot is empty the
     // shell hidden-mounts the plus-system.cpr firmware cartridge (unshown, like
