@@ -660,6 +660,7 @@ export class Zx8xMachine extends Z80MachineBase implements Machine {
       this.activity.tapePolls = 0;
       this.activity.ayWrites = 0;
       this.fLine = 0;
+      this.keyboard.processPending(); // the second key of a chord, such as SHIFT+5 for left
     }
     // A deck that is not running has nothing to catch up on.
     if (!this.cassette.running) this.tapeLastT = this.cpu.tStates;
